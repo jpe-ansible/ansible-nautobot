@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.7.0](https://github.com/jpe-ansible/ansible-nautobot/compare/v0.6.1...v0.7.0) (2026-12-04)
+
+
+### Features
+
+* **agent:** zcode run j-babfe07614f88275 ([5156372](https://github.com/jpe-ansible/ansible-nautobot/commit/5156372bafb5a82461d5f79c89c5fcae861037fa))
+
+
+### Bug Fixes
+
+* point homelab-contracts references at jpe-ansible ([#85](https://github.com/jpe-ansible/ansible-nautobot/issues/85)) ([5156372](https://github.com/jpe-ansible/ansible-nautobot/commit/5156372bafb5a82461d5f79c89c5fcae861037fa))
+
 ## [0.6.1](https://github.com/jpe-ansible/ansible-nautobot/compare/v0.6.0...v0.6.1) (2026-11-07)
 
 
