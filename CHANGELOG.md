@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/jpe-ansible/ansible-nautobot/compare/v0.7.0...v0.7.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **sync_out:** read the contract schema at floating v5 ([#96](https://github.com/jpe-ansible/ansible-nautobot/issues/96)) ([89be157](https://github.com/jpe-ansible/ansible-nautobot/commit/89be157ddcf1c0f0255e3b0228cecd77bc18228f))
+
 ## [0.7.0](https://github.com/jpe-ansible/ansible-nautobot/compare/v0.6.1...v0.7.0) (2026-12-04)
 
 

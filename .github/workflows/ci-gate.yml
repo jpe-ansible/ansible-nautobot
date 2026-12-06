@@ -108,13 +108,15 @@ jobs:
       use_homarr_token: false
 
   gate:
-    name: Merge Gate
     needs: [ci, changes, molecule]
-    if: ${{ always() && !cancelled() }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check all results
-        uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # release/v1
-        with:
-          allowed-skips: molecule
-          jobs: ${{ toJSON(needs) }}
+    # A skipped Molecule job is fine; a failed or cancelled job leaves
+    # `gate / Merge Gate` unreported, which blocks the merge.
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    permissions:
+      contents: read
+      pull-requests: read
+      # The shared gate's queue watchdog cancels stuck sibling jobs.
+      actions: write
+    uses: JacobPEvans/.github/.github/workflows/_ci-gate.yml@v1
+    with:
+      profile: docs
