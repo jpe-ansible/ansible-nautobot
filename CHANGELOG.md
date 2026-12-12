@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.2](https://github.com/jpe-ansible/ansible-nautobot/compare/v0.7.1...v0.7.2) (2026-12-12)
+
+
+### Bug Fixes
+
+* **ci:** run the merge gate on every result ([#99](https://github.com/jpe-ansible/ansible-nautobot/issues/99)) ([e17bfd1](https://github.com/jpe-ansible/ansible-nautobot/commit/e17bfd1391788f73d7111a8d1c3f1f852ae888c2))
+
 ## [0.7.1](https://github.com/jpe-ansible/ansible-nautobot/compare/v0.7.0...v0.7.1) (2026-12-06)
 
 
