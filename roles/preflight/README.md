@@ -13,8 +13,8 @@ on VirtualMachine. `live_disks` is a JSON list of objects with `interface` and `
 `preflight_read_token` when fetch is enabled. The token has no role default and is sent only in the authorization
 header.
 
-The Nautobot GraphQL guide states: “Additionally, by default, all custom fields in GraphQL will be prefixed with
-`cf_`.” [GraphQL guide](https://docs.nautobot.com/projects/core/en/stable/user-guide/platform-functionality/graphql/).
+The Nautobot GraphQL guide states: "Additionally, by default, all custom fields in GraphQL will be prefixed with
+`cf_`." [GraphQL guide](https://docs.nautobot.com/projects/core/en/stable/user-guide/platform-functionality/graphql/).
 The query uses `cf_physical_ram_mb`, `cf_current_node`, and `cf_live_disks` from those Bootstrap keys; the fields
 are queryable after Bootstrap creates them and the Nautobot web service restarts.
 
@@ -28,7 +28,7 @@ and applies `limit` and `offset` only when the query passes them. A token withou
 therefore gets an empty list, not an error; the role treats an empty device list as incomplete data.
 
 The [Virtual Machine user guide][vm-guide] labels allocated memory in GB, while the tagged model source labels
-`VirtualMachine.memory` as “Memory (MB)” ([tagged model source][vm-model]).
+`VirtualMachine.memory` as "Memory (MB)" ([tagged model source][vm-model]).
 This role follows the model field and treats its integer MB value, custom `physical_ram_mb`, and caller-provided
 `memory_mb` as MiB under the shared `_mb` input convention. The evaluation task normalizes all three values to
 `memory_mib` once before comparing them.
