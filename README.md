@@ -1,10 +1,11 @@
 # ansible-nautobot
 
+[![CI][ci-badge]][ci-workflow]
+[![Release][release-badge]][release-workflow]
+[![License][license-badge]][license-workflow]
+
 Ansible collection `jpe_ansible.nautobot`: roles that run Nautobot as a system of record, load data into it from live
 sources, publish data out of it, check changes against it, and report drift.
-
-[![CI Gate][ci-badge]][ci-workflow]
-[![License](https://img.shields.io/github/license/jpe-ansible/ansible-nautobot)](LICENSE)
 
 ## Installation
 
@@ -79,5 +80,9 @@ Apache License 2.0. See [LICENSE](LICENSE).
 
 [Documentation](https://docs.jacobpevans.com)
 
-[ci-badge]: https://github.com/jpe-ansible/ansible-nautobot/actions/workflows/ci-gate.yml/badge.svg
-[ci-workflow]: https://github.com/jpe-ansible/ansible-nautobot/actions/workflows/ci-gate.yml
+[ci-badge]: https://github.com/jpe-ansible/ansible-nautobot/actions/workflows/ci-gate.yml/badge.svg?branch=main
+[ci-workflow]: https://github.com/jpe-ansible/ansible-nautobot/actions/workflows/ci-gate.yml?query=branch%3Amain
+[release-badge]: https://img.shields.io/github/v/release/jpe-ansible/ansible-nautobot?sort=semver
+[release-workflow]: https://github.com/jpe-ansible/ansible-nautobot/releases
+[license-badge]: https://img.shields.io/github/license/jpe-ansible/ansible-nautobot
+[license-workflow]: LICENSE
