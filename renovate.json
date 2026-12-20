@@ -2,5 +2,11 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "github>JacobPEvans/.github"
+  ],
+  "packageRules": [
+    {
+      "matchPackageNames": ["boto3", "botocore"],
+      "groupName": "boto3 and botocore"
+    }
   ]
 }
