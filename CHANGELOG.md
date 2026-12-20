@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/jpe-ansible/ansible-nautobot/compare/v0.7.3...v0.8.0) (2026-12-20)
+
+
+### Features
+
+* **sync_in:** name the curated site with sync_in_curated_site ([#107](https://github.com/jpe-ansible/ansible-nautobot/issues/107)) ([c36111d](https://github.com/jpe-ansible/ansible-nautobot/commit/c36111d21f046db99200e28e9b510f526e5a9494))
+
 ## [0.7.3](https://github.com/jpe-ansible/ansible-nautobot/compare/v0.7.2...v0.7.3) (2026-12-20)
 
 
