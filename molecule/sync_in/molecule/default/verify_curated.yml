@@ -224,11 +224,24 @@
 
     - name: Load explicit site fixture
       ansible.builtin.include_vars:
-        file: "{{ playbook_dir }}/fixtures/curated/explicit_site.yml"
+        file: "{{ playbook_dir }}/fixtures/curated/quantity_1.yml"
         name: sync_in_curated_fixture
 
     - name: Set explicit site fixture inputs
       ansible.builtin.include_tasks: "{{ playbook_dir }}/fixtures/curated/set_inputs.yml"
+
+    - name: Set explicit site fixture locations
+      ansible.builtin.set_fact:
+        sync_in_curated_snapshot: >-
+          {{ sync_in_curated_snapshot | combine({
+            'data': {
+              'locations': [
+                {'name': 'home', 'parent': none},
+                {'name': 'lab', 'parent': none},
+                {'name': 'parts', 'parent': {'name': 'lab'}}
+              ]
+            }
+          }, recursive=True) }}
 
     - name: Set a valid explicit curated site
       ansible.builtin.set_fact:
