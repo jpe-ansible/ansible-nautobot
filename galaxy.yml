@@ -43,6 +43,5 @@ build_ignore:
   - flake.lock
   - molecule
   - docs
-  # Bootstrap data is read by Nautobot from the repository, not from the collection archive.
+  # Nautobot reads global_settings.yml from the repository; develop.yml ships because sync_in reads its default branch.
   - global_settings.yml
-  - develop.yml
