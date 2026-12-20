@@ -7,3 +7,23 @@
   loop: "{{ sync_in_plan | dict2items }}"
   loop_control:
     label: "{{ item.key }}"
+
+- name: List planned objects by action
+  ansible.builtin.debug:
+    msg: >-
+      {{ item.action }} {{ item.entry.object_kind }} {{ item.entry.identifier }}{{
+        ' (' ~ (item.entry.changed_fields.keys() | join(', ')) ~ ')'
+        if item.action == 'update' else '' }}
+  loop: >-
+    {%- set plan_items = namespace(items=[]) -%}
+    {%- for family in sync_in_plan | dict2items -%}
+    {%- for action in ['create', 'update', 'delete'] -%}
+    {%- for entry in family.value[action] | default([]) -%}
+    {%- set plan_items.items = plan_items.items + [{'action': action, 'entry': entry}] -%}
+    {%- endfor -%}
+    {%- endfor -%}
+    {%- endfor -%}
+    {{ plan_items.items }}
+  loop_control:
+    label: "{{ item.action }} {{ item.entry.object_kind }} {{ item.entry.identifier }}"
+  register: sync_in_plan_item_output
