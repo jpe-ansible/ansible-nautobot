@@ -307,3 +307,47 @@
 
     - name: Verify curated ownership and field edge cases
       ansible.builtin.include_tasks: "{{ playbook_dir }}/fixtures/curated/verify_gaps.yml"
+
+    - name: Load curated plan output fixture
+      ansible.builtin.include_vars:
+        file: "{{ playbook_dir }}/fixtures/curated/dcim_placement.yml"
+        name: sync_in_curated_fixture
+
+    - name: Set curated plan output inputs
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/fixtures/curated/set_inputs.yml"
+
+    - name: Select curated plan output inputs
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/../../../../roles/sync_in/tasks/curated_select.yml"
+
+    - name: Transform curated plan output fixture
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/../../../../roles/sync_in/tasks/curated_transform.yml"
+
+    - name: Remove one device type so the plan includes a create
+      ansible.builtin.set_fact:
+        sync_in_curated_snapshot: >-
+          {{ sync_in_curated_snapshot | combine({
+            'data': {
+              'device_types': sync_in_curated_snapshot.data.device_types
+                | rejectattr('model', 'equalto', 'Chassis-A') | list
+            }
+          }, recursive=true) }}
+
+    - name: Build curated plan output comparison
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/../../../../roles/sync_in/tasks/curated_plan.yml"
+
+    - name: Print curated planned object lines
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/../../../../roles/sync_in/tasks/plan_summary.yml"
+
+    - name: Assert planned object lines name creates and updates
+      ansible.builtin.assert:
+        that:
+          - >-
+            'create device_type Generic/Chassis-A' in
+            (sync_in_plan_item_output.results | map(attribute='msg') | list)
+          - >-
+            'update device rack-change (rack, position, face)' in
+            (sync_in_plan_item_output.results | map(attribute='msg') | list)
+        fail_msg: >-
+          curated plan output did not include the expected object identifiers and changed fields:
+          {{ sync_in_plan_item_output.results | map(attribute='msg') | list }}
+        success_msg: "curated_plan_object_lines: passed"
