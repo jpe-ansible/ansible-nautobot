@@ -222,5 +222,88 @@
               {{ ansible_failed_result.msg | default('(no message)') }}
             success_msg: "invalid_module_id_message: passed"
 
+    - name: Load explicit site fixture
+      ansible.builtin.include_vars:
+        file: "{{ playbook_dir }}/fixtures/curated/quantity_1.yml"
+        name: sync_in_curated_fixture
+
+    - name: Set explicit site fixture inputs
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/fixtures/curated/set_inputs.yml"
+
+    - name: Set explicit site fixture locations
+      ansible.builtin.set_fact:
+        sync_in_curated_snapshot: >-
+          {{ sync_in_curated_snapshot | combine({
+            'data': {
+              'locations': [
+                {'name': 'home', 'parent': none},
+                {'name': 'lab', 'parent': none},
+                {'name': 'parts', 'parent': {'name': 'lab'}}
+              ]
+            }
+          }, recursive=True) }}
+
+    - name: Set a valid explicit curated site
+      ansible.builtin.set_fact:
+        sync_in_curated_site: lab
+
+    - name: Select input rows for explicit site fixture
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/../../../../roles/sync_in/tasks/curated_select.yml"
+
+    - name: Transform explicit site fixture
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/../../../../roles/sync_in/tasks/curated_transform.yml"
+
+    - name: Assert an explicit top-level site is selected
+      ansible.builtin.assert:
+        that:
+          - sync_in_curated_root_location == 'lab'
+        success_msg: "explicit_site: passed"
+
+    - name: Add a rack row whose site is null
+      ansible.builtin.set_fact:
+        sync_in_racks: [{name: rack-null-site, site: null}]
+
+    - name: Select input rows for the null rack site
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/../../../../roles/sync_in/tasks/curated_select.yml"
+
+    - name: Transform the null rack site
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/../../../../roles/sync_in/tasks/curated_transform.yml"
+
+    - name: Assert a null rack site leaves the explicit site in charge
+      ansible.builtin.assert:
+        that:
+          - sync_in_curated_root_location == 'lab'
+        success_msg: "explicit_site_null_rack_site: passed"
+
+    - name: Remove the null-site rack row
+      ansible.builtin.set_fact:
+        sync_in_racks: []
+
+    - name: Set an unknown explicit curated site
+      ansible.builtin.set_fact:
+        sync_in_curated_site: missing
+
+    - name: Reject an explicit site that is not a top-level location
+      block:
+        - name: Select input rows for unknown explicit site fixture
+          ansible.builtin.include_tasks: "{{ playbook_dir }}/../../../../roles/sync_in/tasks/curated_select.yml"
+
+        - name: Transform unknown explicit site fixture
+          ansible.builtin.include_tasks: "{{ playbook_dir }}/../../../../roles/sync_in/tasks/curated_transform.yml"
+
+        - name: Fail when unknown explicit site is accepted
+          ansible.builtin.fail:
+            msg: "curated transform accepted an unknown explicit site"
+      rescue:
+        - name: Confirm the unknown explicit site failure message
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_result.msg == 'sync_in_curated_site must name an existing top-level location.'
+            success_msg: "explicit_site_unknown: passed"
+
+    - name: Reset the explicit curated site
+      ansible.builtin.set_fact:
+        sync_in_curated_site: ""
+
     - name: Verify curated ownership and field edge cases
       ansible.builtin.include_tasks: "{{ playbook_dir }}/fixtures/curated/verify_gaps.yml"

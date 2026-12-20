@@ -3,6 +3,7 @@ sync_in_racks: []
 sync_in_curated_components:
   - dcim
   - hardware
+sync_in_curated_site: ""
 sync_in_devices: []
 sync_in_hardware_devices: []
 sync_in_hardware_modules: []

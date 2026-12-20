@@ -166,6 +166,8 @@ carries `sync_source: curated`.
 The stage creates a manufacturer or a Device role that a row names when Nautobot lacks it, and leaves existing ones
 unchanged.
 
+Set `sync_in_curated_site` when curated rows need a top-level location and no selected rack row names a site.
+
 An empty list for an input writes nothing for that input.
 
 ## Known limits

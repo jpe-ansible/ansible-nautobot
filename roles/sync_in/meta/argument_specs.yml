@@ -120,6 +120,12 @@ argument_specs:
         elements: dict
         description: Curated racks with a name and an optional site.
         default: []
+      sync_in_curated_site:
+        type: str
+        description: >-
+          Top-level location for curated rows when no rack row names a site; must name an existing
+          top-level location.
+        default: ""
       sync_in_devices:
         type: list
         elements: dict
