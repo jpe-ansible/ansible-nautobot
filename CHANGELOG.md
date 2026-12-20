@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.3](https://github.com/jpe-ansible/ansible-nautobot/compare/v0.7.2...v0.7.3) (2026-12-20)
+
+
+### Bug Fixes
+
+* **build:** ship develop.yml in the collection archive ([#105](https://github.com/jpe-ansible/ansible-nautobot/issues/105)) ([6c787a0](https://github.com/jpe-ansible/ansible-nautobot/commit/6c787a0b2d69bf63e61a0589344dce4a0dcefaf0))
+
 ## [0.7.2](https://github.com/jpe-ansible/ansible-nautobot/compare/v0.7.1...v0.7.2) (2026-12-12)
 
 
