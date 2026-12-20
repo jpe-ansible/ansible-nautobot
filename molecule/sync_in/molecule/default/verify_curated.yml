@@ -246,6 +246,26 @@
           - sync_in_curated_root_location == 'lab'
         success_msg: "explicit_site: passed"
 
+    - name: Add a rack row whose site is null
+      ansible.builtin.set_fact:
+        sync_in_racks: [{name: rack-null-site, site: null}]
+
+    - name: Select input rows for the null rack site
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/../../../../roles/sync_in/tasks/curated_select.yml"
+
+    - name: Transform the null rack site
+      ansible.builtin.include_tasks: "{{ playbook_dir }}/../../../../roles/sync_in/tasks/curated_transform.yml"
+
+    - name: Assert a null rack site leaves the explicit site in charge
+      ansible.builtin.assert:
+        that:
+          - sync_in_curated_root_location == 'lab'
+        success_msg: "explicit_site_null_rack_site: passed"
+
+    - name: Remove the null-site rack row
+      ansible.builtin.set_fact:
+        sync_in_racks: []
+
     - name: Set an unknown explicit curated site
       ansible.builtin.set_fact:
         sync_in_curated_site: missing

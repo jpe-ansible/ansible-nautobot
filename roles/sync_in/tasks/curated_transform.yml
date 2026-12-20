@@ -44,8 +44,7 @@
 - name: Resolve curated physical locations
   ansible.builtin.set_fact:
     sync_in_curated_rack_sites: >-
-      {{ (sync_in_curated_input_racks | selectattr('site', 'defined') | map(attribute='site')
-          | reject('equalto', '') | unique | list)
+      {{ (sync_in_curated_input_racks | map(attribute='site', default='') | select | unique | list)
          or ([sync_in_curated_site | default('')]
              if sync_in_curated_site | default('') | length > 0 else []) }}
     sync_in_curated_root_locations: >-
