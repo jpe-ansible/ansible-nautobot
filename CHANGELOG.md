@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/jpe-ansible/ansible-nautobot/compare/v0.9.0...v0.10.0) (2026-12-23)
+
+
+### Features
+
+* declare the smart-home jobs repository ([#111](https://github.com/jpe-ansible/ansible-nautobot/issues/111)) ([eb6bdec](https://github.com/jpe-ansible/ansible-nautobot/commit/eb6bdec82674053768d65751910360a9edf592b2))
+
 ## [0.9.0](https://github.com/jpe-ansible/ansible-nautobot/compare/v0.8.0...v0.9.0) (2026-12-20)
 
 
