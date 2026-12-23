@@ -72,6 +72,11 @@ git_repository:
     url: https://github.com/jpe-ansible/ansible-nautobot.git
     provided_data_type:
       - config contexts
+  - name: Smart home
+    url: https://github.com/jpe-ansible/ansible-smarthome.git
+    branch: main
+    provided_data_type:
+      - jobs
 
 graph_ql_query:
   - name: nautobot-export
