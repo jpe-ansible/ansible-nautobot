@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.1](https://github.com/jpe-ansible/ansible-nautobot/compare/v0.10.0...v0.10.1) (2026-12-26)
+
+
+### Performance
+
+* **molecule:** cache migrated database and split checks ([#122](https://github.com/jpe-ansible/ansible-nautobot/issues/122)) ([ffbf3ce](https://github.com/jpe-ansible/ansible-nautobot/commit/ffbf3cebcb4ec2901add6f293ea31a60d529e378))
+
 ## [0.10.0](https://github.com/jpe-ansible/ansible-nautobot/compare/v0.9.0...v0.10.0) (2026-12-23)
 
 
