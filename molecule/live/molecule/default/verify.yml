@@ -4,6 +4,43 @@
   connection: local
   gather_facts: false
   tasks:
+    - name: Require live verification tasks to belong to a CI group
+      ansible.builtin.assert:
+        that:
+          - >-
+            (item.when | default('')) is string
+            and (item.when | default('')).startswith("live_verify_group in ['all', '")
+            and (item.when | default('')).endswith("']")
+            and ((item.when | default('')).split("'") | length) == 5
+            and (item.when | default('')).split("'")[3] in live_verification_groups
+        fail_msg: "{{ item.name }} must belong to a live CI verification group."
+      loop: "{{ live_verification_tasks }}"
+      loop_control:
+        label: "{{ item.name }}"
+      vars:
+        live_verify_task_definitions: >-
+          {{
+            (lookup('ansible.builtin.file', playbook_dir ~ '/verify.yml') | from_yaml)[0].tasks
+          }}
+        live_verification_tasks: >-
+          {{
+            (live_verify_task_definitions
+             | selectattr('name', 'match', '^(Verify|Assert|Reconcile|Fetch) ')
+             | list)
+            +
+            (live_verify_task_definitions | selectattr('include_role', 'defined') | list)
+          }}
+        live_verification_groups: >-
+          {{
+            (lookup(
+              'ansible.builtin.file',
+              playbook_dir ~ '/../../../../.github/workflows/ci-gate.yml'
+            ) | from_yaml).jobs.molecule.strategy.matrix.include
+            | selectattr('scenario', 'equalto', 'live')
+            | map(attribute='verification_group')
+            | list
+          }}
+
     - name: Load live scenario variables
       ansible.builtin.include_vars:
         file: "{{ playbook_dir }}/vars/live.yml"
@@ -37,11 +74,23 @@
 
     - name: Verify Proxmox and curated objects were written
       ansible.builtin.include_tasks: tasks/verify_initial.yml
-      when: live_verify_group in ['all', 'reconcile']
+      when: live_verify_group in ['all', 'reconcile_a']
+
+    - name: Verify plan-only synchronization
+      ansible.builtin.include_tasks: tasks/verify_plan_only.yml
+      when: live_verify_group in ['all', 'reconcile_a']
+
+    - name: Restore the Proxmox API mock after the plan-only verification
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/fixtures/proxmox/api/"
+        dest: "{{ live_state_dir }}/proxmox/"
+        mode: "0644"
+        directory_mode: "0755"
+      when: live_verify_group in ['all', 'reconcile_a']
 
     - name: Verify manual and live addresses on adopted and owned interfaces
       ansible.builtin.include_tasks: tasks/verify_adopted_interface_address.yml
-      when: live_verify_group in ['all', 'reconcile']
+      when: live_verify_group in ['all', 'reconcile_a']
 
     - name: Verify curated Rack and Device placement
       ansible.builtin.include_tasks: tasks/verify_curated_dcim.yml
@@ -57,49 +106,26 @@
 
     - name: Verify an owned VirtualMachine migrates between nodes
       ansible.builtin.include_tasks: tasks/verify_guest_migration.yml
-      when: live_verify_group in ['all', 'reconcile']
-
-    - name: Restore the original guest placement for the remaining scenario checks
-      ansible.builtin.include_role:
-        name: sync_in
-      vars:
-        sync_in_stages: [proxmox]
-        sync_in_pve_components: [virtualization, nodes, drives]
-        sync_in_pve_node_map: "{{ live_pve_node_map }}"
-        sync_in_nautobot_url: "{{ live_nautobot_url }}"
-        sync_in_read_token: "{{ live_test_token }}"
-        sync_in_write_token: "{{ live_test_token }}"
-        sync_in_pve_api_url: "{{ live_proxmox_api_url }}"
-        sync_in_pve_token_id: "{{ live_pve_token_id }}"
-        sync_in_pve_token_secret: "{{ live_pve_token_secret }}"
-        sync_in_pve_ca_path: "{{ live_state_dir }}/tls/ca.crt"
-        sync_in_pve_api_timeout: 10
-        sync_in_prune_max_fraction: 0.5
-      no_log: true
-      when: live_verify_group in ['all', 'reconcile']
+      when: live_verify_group in ['all', 'reconcile_b']
 
     - name: Verify missing curated Circuit Type rejection
       ansible.builtin.include_tasks: tasks/verify_curated_missing_type.yml
-      when: live_verify_group in ['all', 'reconcile']
+      when: live_verify_group in ['all', 'reconcile_a']
 
     - name: Verify foreign address ownership and interface association
       ansible.builtin.include_tasks: tasks/verify_foreign_address.yml
-      when: live_verify_group in ['all', 'reconcile']
+      when: live_verify_group in ['all', 'reconcile_c']
 
     - name: Verify Proxmox node management binding and commissioning
       ansible.builtin.include_tasks: tasks/verify_node_management.yml
-      when: live_verify_group in ['all', 'reconcile']
+      when: live_verify_group in ['all', 'reconcile_b']
 
     - name: Remove one guest and drive from mock inputs
       ansible.builtin.copy:
         src: "{{ playbook_dir }}/fixtures/proxmox/removed/"
         dest: "{{ live_state_dir }}/proxmox/"
         mode: "0644"
-      when: live_verify_group in ['all', 'reconcile']
-
-    - name: Verify plan-only synchronization
-      ansible.builtin.include_tasks: tasks/verify_plan_only.yml
-      when: live_verify_group in ['all', 'reconcile']
+      when: live_verify_group in ['all', 'reconcile_c']
 
     - name: Reconcile the reduced Proxmox and curated inputs
       ansible.builtin.include_role:
@@ -123,11 +149,11 @@
         sync_in_pve_api_timeout: 10
         sync_in_prune_max_fraction: 0.5
       no_log: true
-      when: live_verify_group in ['all', 'reconcile']
+      when: live_verify_group in ['all', 'reconcile_c']
 
     - name: Verify live removals and the unowned control object
       ansible.builtin.include_tasks: tasks/verify_removed.yml
-      when: live_verify_group in ['all', 'reconcile']
+      when: live_verify_group in ['all', 'reconcile_c']
 
     - name: Fetch normalized inventory through the preflight role
       ansible.builtin.include_role:
@@ -136,7 +162,7 @@
       vars:
         preflight_nautobot_url: "{{ live_nautobot_url }}"
         preflight_read_token: "{{ live_service_account_values.pipeline.token }}"
-      when: live_verify_group in ['all', 'reconcile']
+      when: live_verify_group in ['all', 'reconcile_c']
 
     - name: Assert preflight GraphQL and normalized custom fields
       ansible.builtin.assert:
@@ -163,16 +189,16 @@
             (preflight_nautobot_guests | selectattr('name', 'equalto', 'guest-2') | first).live_disks
             == []
         fail_msg: "preflight GraphQL custom fields or normalized guests did not match the live Nautobot records"
-      when: live_verify_group in ['all', 'reconcile']
+      when: live_verify_group in ['all', 'reconcile_c']
 
     - name: Verify the live pre-flight gate
       ansible.builtin.include_tasks: tasks/verify_preflight.yml
-      when: live_verify_group in ['all', 'reconcile']
+      when: live_verify_group in ['all', 'reconcile_c']
 
     - name: Verify live export transformation and contract
       ansible.builtin.include_tasks: tasks/verify_export.yml
-      when: live_verify_group in ['all', 'reconcile']
+      when: live_verify_group in ['all', 'reconcile_c']
 
     - name: Verify live drift events
       ansible.builtin.include_tasks: tasks/verify_drift.yml
-      when: live_verify_group in ['all', 'reconcile']
+      when: live_verify_group in ['all', 'reconcile_c']
