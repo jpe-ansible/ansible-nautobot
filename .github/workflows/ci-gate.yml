@@ -28,7 +28,7 @@ jobs:
       molecule_enabled: false
 
   molecule:
-    name: Molecule (${{ matrix.scenario }})
+    name: Molecule (${{ matrix.scenario }}${{ matrix.group_suffix || '' }})
     runs-on: ubuntu-latest
     timeout-minutes: ${{ github.event_name == 'pull_request' && 25 || 360 }} # pr-policy: timeout-exception live ~16m
     permissions:
@@ -44,7 +44,13 @@ jobs:
           - preflight
           - drift
           - url_guard
-          - live
+        include:
+          - scenario: live
+            verification_group: seed
+            group_suffix: " / seed"
+          - scenario: live
+            verification_group: reconcile
+            group_suffix: " / reconcile"
     steps:
       - name: Check out caller repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -71,6 +77,12 @@ jobs:
             echo "ANSIBLE_COLLECTIONS_PATH=$ansible_home/collections"
           } >> "$GITHUB_ENV"
 
+      - name: Cache Ansible Galaxy collections
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.ansible/collections
+          key: ansible-galaxy-v2-${{ runner.os }}-${{ hashFiles('requirements.yml') }}
+
       - name: Install Ansible Galaxy collections
         uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60 # v4.0.0
         with:
@@ -78,12 +90,50 @@ jobs:
           timeout_minutes: 10
           command: ansible-galaxy collection install -r requirements.yml
 
+      - name: Create the live database cache directory
+        if: matrix.scenario == 'live'
+        run: mkdir -p "$RUNNER_TEMP/nautobot-live-db"
+
+      - name: Resolve the live database cache key
+        if: matrix.scenario == 'live' && github.event_name != 'schedule'
+        id: live_db_cache
+        env:
+          LIVE_DB_CACHE_INPUTS: >-
+            ${{ hashFiles(
+            'molecule/live/molecule/default/vars/live.yml',
+            'roles/server/defaults/main.yml',
+            'roles/server/templates/nautobot_config.py.j2'
+            ) }}
+        run: |
+          echo "key=nautobot-live-${LIVE_DB_CACHE_INPUTS}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the live database cache
+        if: matrix.scenario == 'live' && github.event_name != 'schedule'
+        id: restore_live_db_cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/nautobot-live-db
+          key: ${{ steps.live_db_cache.outputs.key }}
+
       - name: Run Molecule
         working-directory: molecule/${{ matrix.scenario }}
         env:
           PY_COLORS: "1"
           ANSIBLE_FORCE_COLOR: "1"
+          NAUTOBOT_LIVE_PREFIX: ${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.verification_group || 'all' }}
+          NAUTOBOT_LIVE_DB_CACHE_DIR: ${{ runner.temp }}/nautobot-live-db
+          NAUTOBOT_LIVE_DB_CACHE_ENABLED: ${{ github.event_name != 'schedule' }}
+          NAUTOBOT_LIVE_VERIFY_GROUP: ${{ matrix.verification_group || 'all' }}
         run: molecule test -s default
+
+      - name: Save the live database cache
+        if: >-
+          matrix.scenario == 'live' && github.event_name != 'schedule'
+          && steps.restore_live_db_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/nautobot-live-db
+          key: ${{ steps.live_db_cache.outputs.key }}
 
   gate:
     needs: [collection-ci, molecule]

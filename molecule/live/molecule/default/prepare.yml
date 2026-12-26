@@ -172,6 +172,24 @@
       vars:
         live_status_retries: 60
 
+    - name: Inspect the migrated Nautobot database cache
+      ansible.builtin.stat:
+        path: "{{ live_database_dump_path }}"
+      register: live_database_dump
+      when: live_database_cache_enabled
+
+    - name: Cache the migrated Nautobot database
+      ansible.builtin.shell:
+        cmd: >-
+          umask 077 && docker exec {{ live_postgres_name | quote }}
+          pg_dump --format=custom --no-owner --username=nautobot --dbname=nautobot
+          > {{ live_database_dump_path | quote }}
+      changed_when: true
+      when:
+        - live_database_cache_enabled
+        - not live_database_dump.stat.exists
+      no_log: true
+
     - name: Create custom fields from the shared Bootstrap definition
       networktocode.nautobot.custom_field:
         url: "{{ live_nautobot_url }}"

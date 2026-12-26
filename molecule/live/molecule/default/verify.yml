@@ -25,6 +25,7 @@
 
     - name: Verify SECRET_KEY persistence and OpenBao versioning
       ansible.builtin.include_tasks: tasks/verify_server_secret_key.yml
+      when: live_verify_group in ['all', 'seed']
 
     - name: Load the REST-created adoption identity and references
       ansible.builtin.include_vars:
@@ -32,24 +33,31 @@
 
     - name: Verify service account permissions and token hygiene
       ansible.builtin.include_tasks: tasks/verify_service_accounts.yml
+      when: live_verify_group in ['all', 'seed']
 
     - name: Verify Proxmox and curated objects were written
       ansible.builtin.include_tasks: tasks/verify_initial.yml
+      when: live_verify_group in ['all', 'reconcile']
 
     - name: Verify manual and live addresses on adopted and owned interfaces
       ansible.builtin.include_tasks: tasks/verify_adopted_interface_address.yml
+      when: live_verify_group in ['all', 'reconcile']
 
     - name: Verify curated Rack and Device placement
       ansible.builtin.include_tasks: tasks/verify_curated_dcim.yml
+      when: live_verify_group in ['all', 'seed']
 
     - name: Verify the curated circuit provider, type and status
       ansible.builtin.include_tasks: tasks/verify_curated_circuits.yml
+      when: live_verify_group in ['all', 'seed']
 
     - name: Verify VirtualMachine adoption and rejection cases
       ansible.builtin.include_tasks: tasks/verify_adoption.yml
+      when: live_verify_group in ['all', 'seed']
 
     - name: Verify an owned VirtualMachine migrates between nodes
       ansible.builtin.include_tasks: tasks/verify_guest_migration.yml
+      when: live_verify_group in ['all', 'reconcile']
 
     - name: Restore the original guest placement for the remaining scenario checks
       ansible.builtin.include_role:
@@ -68,24 +76,30 @@
         sync_in_pve_api_timeout: 10
         sync_in_prune_max_fraction: 0.5
       no_log: true
+      when: live_verify_group in ['all', 'reconcile']
 
     - name: Verify missing curated Circuit Type rejection
       ansible.builtin.include_tasks: tasks/verify_curated_missing_type.yml
+      when: live_verify_group in ['all', 'reconcile']
 
     - name: Verify foreign address ownership and interface association
       ansible.builtin.include_tasks: tasks/verify_foreign_address.yml
+      when: live_verify_group in ['all', 'reconcile']
 
     - name: Verify Proxmox node management binding and commissioning
       ansible.builtin.include_tasks: tasks/verify_node_management.yml
+      when: live_verify_group in ['all', 'reconcile']
 
     - name: Remove one guest and drive from mock inputs
       ansible.builtin.copy:
         src: "{{ playbook_dir }}/fixtures/proxmox/removed/"
         dest: "{{ live_state_dir }}/proxmox/"
         mode: "0644"
+      when: live_verify_group in ['all', 'reconcile']
 
     - name: Verify plan-only synchronization
       ansible.builtin.include_tasks: tasks/verify_plan_only.yml
+      when: live_verify_group in ['all', 'reconcile']
 
     - name: Reconcile the reduced Proxmox and curated inputs
       ansible.builtin.include_role:
@@ -109,9 +123,11 @@
         sync_in_pve_api_timeout: 10
         sync_in_prune_max_fraction: 0.5
       no_log: true
+      when: live_verify_group in ['all', 'reconcile']
 
     - name: Verify live removals and the unowned control object
       ansible.builtin.include_tasks: tasks/verify_removed.yml
+      when: live_verify_group in ['all', 'reconcile']
 
     - name: Fetch normalized inventory through the preflight role
       ansible.builtin.include_role:
@@ -120,6 +136,7 @@
       vars:
         preflight_nautobot_url: "{{ live_nautobot_url }}"
         preflight_read_token: "{{ live_service_account_values.pipeline.token }}"
+      when: live_verify_group in ['all', 'reconcile']
 
     - name: Assert preflight GraphQL and normalized custom fields
       ansible.builtin.assert:
@@ -146,12 +163,16 @@
             (preflight_nautobot_guests | selectattr('name', 'equalto', 'guest-2') | first).live_disks
             == []
         fail_msg: "preflight GraphQL custom fields or normalized guests did not match the live Nautobot records"
+      when: live_verify_group in ['all', 'reconcile']
 
     - name: Verify the live pre-flight gate
       ansible.builtin.include_tasks: tasks/verify_preflight.yml
+      when: live_verify_group in ['all', 'reconcile']
 
     - name: Verify live export transformation and contract
       ansible.builtin.include_tasks: tasks/verify_export.yml
+      when: live_verify_group in ['all', 'reconcile']
 
     - name: Verify live drift events
       ansible.builtin.include_tasks: tasks/verify_drift.yml
+      when: live_verify_group in ['all', 'reconcile']
