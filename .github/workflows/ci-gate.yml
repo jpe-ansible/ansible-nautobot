@@ -78,12 +78,64 @@ jobs:
           timeout_minutes: 10
           command: ansible-galaxy collection install -r requirements.yml
 
+      - name: Create the live database cache directory
+        if: matrix.scenario == 'live'
+        run: mkdir -p "$RUNNER_TEMP/nautobot-live-db"
+
+      - name: Resolve the live database cache key
+        if: matrix.scenario == 'live' && github.event_name != 'schedule'
+        id: live_db_cache
+        run: |
+          set -euo pipefail
+          image_repository="$(
+            sed -n 's/^live_nautobot_image_repository: //p' \
+              molecule/live/molecule/default/vars/live.yml
+          )"
+          image_version="$(
+            sed -n 's/^server_version: "\([^"]*\)"/\1/p' roles/server/defaults/main.yml
+          )"
+          postgres_major="$(
+            sed -n 's/^live_postgres_image: postgres:\([0-9]*\).*/\1/p' \
+              molecule/live/molecule/default/vars/live.yml
+          )"
+          test -n "$image_repository"
+          test -n "$image_version"
+          test -n "$postgres_major"
+          image="$image_repository:$image_version"
+          apps_hash="$(
+            docker run --rm --entrypoint nautobot-server "$image" shell -c \
+              'from django.conf import settings; print("\n".join(settings.INSTALLED_APPS))' \
+              | sha256sum | cut -d ' ' -f 1
+          )"
+          echo \
+            "key=nautobot-live-${image_repository}-${image_version}-postgres${postgres_major}-apps-${apps_hash}" \
+            >> "$GITHUB_OUTPUT"
+
+      - name: Restore the live database cache
+        if: matrix.scenario == 'live' && github.event_name != 'schedule'
+        id: restore_live_db_cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/nautobot-live-db
+          key: ${{ steps.live_db_cache.outputs.key }}
+
       - name: Run Molecule
         working-directory: molecule/${{ matrix.scenario }}
         env:
           PY_COLORS: "1"
           ANSIBLE_FORCE_COLOR: "1"
+          NAUTOBOT_LIVE_DB_CACHE_DIR: ${{ runner.temp }}/nautobot-live-db
+          NAUTOBOT_LIVE_DB_CACHE_ENABLED: ${{ github.event_name != 'schedule' }}
         run: molecule test -s default
+
+      - name: Save the live database cache
+        if: >-
+          matrix.scenario == 'live' && github.event_name != 'schedule'
+          && steps.restore_live_db_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/nautobot-live-db
+          key: ${{ steps.live_db_cache.outputs.key }}
 
   gate:
     needs: [collection-ci, molecule]

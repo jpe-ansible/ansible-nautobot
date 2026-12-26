@@ -37,6 +37,12 @@
           {{ lookup('ansible.builtin.password', '/dev/null length=40 chars=ascii_lowercase,digits') }}
       no_log: true
 
+    - name: Create the private database cache directory
+      ansible.builtin.file:
+        path: "{{ live_database_cache_dir }}"
+        state: directory
+        mode: "0700"
+
     - name: Create isolated scenario network
       community.docker.docker_network:
         name: "{{ live_network_name }}"
@@ -74,6 +80,8 @@
         healthy_wait_timeout: 90
         networks:
           - name: "{{ live_network_name }}"
+        volumes:
+          - "{{ live_database_cache_dir }}:/nautobot-database-cache"
         labels:
           io.dryvist.molecule.scenario: "{{ live_owner_value }}"
         env:
@@ -85,6 +93,60 @@
           interval: 2s
           timeout: 3s
           retries: 30
+      no_log: true
+
+    - name: Inspect the migrated Nautobot database cache
+      ansible.builtin.stat:
+        path: "{{ live_database_dump_path }}"
+      register: live_database_dump
+      when: live_database_cache_enabled
+
+    - name: Restore the migrated Nautobot database cache
+      ansible.builtin.command:
+        argv:
+          - docker
+          - exec
+          - --user
+          - root
+          - "{{ live_postgres_name }}"
+          - pg_restore
+          - --exit-on-error
+          - --no-owner
+          - --username=nautobot
+          - --dbname=nautobot
+          - /nautobot-database-cache/migrated.dump
+      when:
+        - live_database_cache_enabled
+        - live_database_dump.stat.exists
+      no_log: true
+
+    - name: Read the cached scenario API token
+      ansible.builtin.command:
+        argv:
+          - docker
+          - exec
+          - --user
+          - root
+          - "{{ live_postgres_name }}"
+          - psql
+          - --no-psqlrc
+          - --tuples-only
+          - --no-align
+          - --username=nautobot
+          - --dbname=nautobot
+          - --command=SELECT key FROM users_token LIMIT 1
+      register: live_cached_test_token
+      when:
+        - live_database_cache_enabled
+        - live_database_dump.stat.exists
+      no_log: true
+
+    - name: Reuse the cached scenario API token
+      ansible.builtin.set_fact:
+        live_test_token: "{{ live_cached_test_token.stdout | trim }}"
+      when:
+        - live_database_cache_enabled
+        - live_database_dump.stat.exists
       no_log: true
 
     - name: Start Redis
