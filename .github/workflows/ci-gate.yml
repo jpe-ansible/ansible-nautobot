@@ -49,8 +49,14 @@ jobs:
             verification_group: seed
             group_suffix: " / seed"
           - scenario: live
-            verification_group: reconcile
-            group_suffix: " / reconcile"
+            verification_group: reconcile_a
+            group_suffix: " / reconcile A"
+          - scenario: live
+            verification_group: reconcile_b
+            group_suffix: " / reconcile B"
+          - scenario: live
+            verification_group: reconcile_c
+            group_suffix: " / reconcile C"
     steps:
       - name: Check out caller repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
