@@ -28,7 +28,7 @@ jobs:
       molecule_enabled: false
 
   molecule:
-    name: Molecule (${{ matrix.scenario }})
+    name: Molecule (${{ matrix.scenario }}${{ matrix.group_suffix || '' }})
     runs-on: ubuntu-latest
     timeout-minutes: ${{ github.event_name == 'pull_request' && 25 || 360 }} # pr-policy: timeout-exception live ~16m
     permissions:
@@ -44,7 +44,13 @@ jobs:
           - preflight
           - drift
           - url_guard
-          - live
+        include:
+          - scenario: live
+            verification_group: seed
+            group_suffix: " / seed"
+          - scenario: live
+            verification_group: reconcile
+            group_suffix: " / reconcile"
     steps:
       - name: Check out caller repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -124,8 +130,10 @@ jobs:
         env:
           PY_COLORS: "1"
           ANSIBLE_FORCE_COLOR: "1"
+          NAUTOBOT_LIVE_PREFIX: ${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.verification_group || 'all' }}
           NAUTOBOT_LIVE_DB_CACHE_DIR: ${{ runner.temp }}/nautobot-live-db
           NAUTOBOT_LIVE_DB_CACHE_ENABLED: ${{ github.event_name != 'schedule' }}
+          NAUTOBOT_LIVE_VERIFY_GROUP: ${{ matrix.verification_group || 'all' }}
         run: molecule test -s default
 
       - name: Save the live database cache
