@@ -184,6 +184,7 @@
           umask 077 && docker exec {{ live_postgres_name | quote }}
           pg_dump --format=custom --no-owner --username=nautobot --dbname=nautobot
           > {{ live_database_dump_path | quote }}
+      changed_when: true
       when:
         - live_database_cache_enabled
         - not live_database_dump.stat.exists

@@ -115,6 +115,7 @@
           - --username=nautobot
           - --dbname=nautobot
           - /nautobot-database-cache/migrated.dump
+      changed_when: true
       when:
         - live_database_cache_enabled
         - live_database_dump.stat.exists
@@ -136,6 +137,7 @@
           - --dbname=nautobot
           - --command=SELECT key FROM users_token LIMIT 1
       register: live_cached_test_token
+      changed_when: false
       when:
         - live_database_cache_enabled
         - live_database_dump.stat.exists

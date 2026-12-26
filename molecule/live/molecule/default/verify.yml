@@ -37,7 +37,7 @@
 
     - name: Verify Proxmox and curated objects were written
       ansible.builtin.include_tasks: tasks/verify_initial.yml
-      when: live_verify_group in ['all', 'seed']
+      when: live_verify_group in ['all', 'reconcile']
 
     - name: Verify manual and live addresses on adopted and owned interfaces
       ansible.builtin.include_tasks: tasks/verify_adopted_interface_address.yml
