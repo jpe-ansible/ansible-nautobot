@@ -57,7 +57,7 @@
 
     - name: Verify an owned VirtualMachine migrates between nodes
       ansible.builtin.include_tasks: tasks/verify_guest_migration.yml
-      when: live_verify_group in ['all', 'seed']
+      when: live_verify_group in ['all', 'reconcile']
 
     - name: Restore the original guest placement for the remaining scenario checks
       ansible.builtin.include_role:
@@ -76,7 +76,7 @@
         sync_in_pve_api_timeout: 10
         sync_in_prune_max_fraction: 0.5
       no_log: true
-      when: live_verify_group in ['all', 'seed']
+      when: live_verify_group in ['all', 'reconcile']
 
     - name: Verify missing curated Circuit Type rejection
       ansible.builtin.include_tasks: tasks/verify_curated_missing_type.yml

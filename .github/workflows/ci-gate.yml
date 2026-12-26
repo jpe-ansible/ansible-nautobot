@@ -77,6 +77,12 @@ jobs:
             echo "ANSIBLE_COLLECTIONS_PATH=$ansible_home/collections"
           } >> "$GITHUB_ENV"
 
+      - name: Cache Ansible Galaxy collections
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.ansible/collections
+          key: ansible-galaxy-v2-${{ runner.os }}-${{ hashFiles('requirements.yml') }}
+
       - name: Install Ansible Galaxy collections
         uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60 # v4.0.0
         with:
@@ -91,31 +97,15 @@ jobs:
       - name: Resolve the live database cache key
         if: matrix.scenario == 'live' && github.event_name != 'schedule'
         id: live_db_cache
+        env:
+          LIVE_DB_CACHE_INPUTS: >-
+            ${{ hashFiles(
+            'molecule/live/molecule/default/vars/live.yml',
+            'roles/server/defaults/main.yml',
+            'roles/server/templates/nautobot_config.py.j2'
+            ) }}
         run: |
-          set -euo pipefail
-          image_repository="$(
-            sed -n 's/^live_nautobot_image_repository: //p' \
-              molecule/live/molecule/default/vars/live.yml
-          )"
-          image_version="$(
-            sed -n 's/^server_version: "\([^"]*\)"/\1/p' roles/server/defaults/main.yml
-          )"
-          postgres_major="$(
-            sed -n 's/^live_postgres_image: postgres:\([0-9]*\).*/\1/p' \
-              molecule/live/molecule/default/vars/live.yml
-          )"
-          test -n "$image_repository"
-          test -n "$image_version"
-          test -n "$postgres_major"
-          image="$image_repository:$image_version"
-          apps_hash="$(
-            docker run --rm --entrypoint nautobot-server "$image" shell -c \
-              'from django.conf import settings; print("\n".join(settings.INSTALLED_APPS))' \
-              | sha256sum | cut -d ' ' -f 1
-          )"
-          echo \
-            "key=nautobot-live-${image_repository}-${image_version}-postgres${postgres_major}-apps-${apps_hash}" \
-            >> "$GITHUB_OUTPUT"
+          echo "key=nautobot-live-${LIVE_DB_CACHE_INPUTS}" >> "$GITHUB_OUTPUT"
 
       - name: Restore the live database cache
         if: matrix.scenario == 'live' && github.event_name != 'schedule'
