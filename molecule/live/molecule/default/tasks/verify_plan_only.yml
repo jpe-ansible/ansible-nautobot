@@ -1,10 +1,4 @@
 ---
-- name: Restore the live source fixture before the no-op plan
-  ansible.builtin.copy:
-    src: "{{ playbook_dir }}/fixtures/proxmox/api/"
-    dest: "{{ live_state_dir }}/proxmox/"
-    mode: "0644"
-
 - name: Read object counts before the no-op plan
   ansible.builtin.include_tasks: read_counts.yml
   vars:

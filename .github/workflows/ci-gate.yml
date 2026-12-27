@@ -41,17 +41,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Migration needs the original guest addresses, so it runs apart from interface removal.
           - scenario: live
-            verification_group: reconcile_a
-            group_suffix: " / reconcile A"
+            verification_group: reconcile_a,reconcile_c
+            group_suffix: " / reconcile A+C"
           - scenario: live
             verification_group: reconcile_b
             group_suffix: " / reconcile B"
-          - scenario: live
-            verification_group: reconcile_c
-            group_suffix: " / reconcile C"
     env:
-      NAUTOBOT_LIVE_PREFIX: ${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.verification_group }}
+      NAUTOBOT_LIVE_PREFIX: ${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
       NAUTOBOT_LIVE_DB_CACHE_ENABLED: "true"
       NAUTOBOT_LIVE_VERIFY_GROUP: ${{ matrix.verification_group }}
     steps: &molecule-steps
