@@ -27,10 +27,99 @@ jobs:
       # The shared workflow cannot select this repo's nested molecule/default configuration.
       molecule_enabled: false
 
-  molecule:
-    name: Molecule (${{ matrix.scenario }}${{ matrix.group_suffix || '' }})
+  live:
+    name: Molecule (live${{ matrix.group_suffix }})
+    needs: [live-inputs, live-database]
+    if: >-
+      !cancelled() && needs.live-inputs.result == 'success' && needs.live-inputs.outputs.skip != 'true' &&
+      (needs.live-inputs.outputs.cached == 'true' || needs.live-database.result == 'success')
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ github.event_name == 'pull_request' && 25 || 360 }} # pr-policy: timeout-exception live ~16m
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Migration needs the original guest addresses, so it runs apart from interface removal.
+          - scenario: live
+            verification_group: reconcile_a,reconcile_c
+            group_suffix: " / reconcile A+C"
+          - scenario: live
+            verification_group: reconcile_b
+            group_suffix: " / reconcile B"
+    env:
+      NAUTOBOT_LIVE_PREFIX: ${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
+      NAUTOBOT_LIVE_DB_CACHE_ENABLED: "true"
+      NAUTOBOT_LIVE_VERIFY_GROUP: ${{ matrix.verification_group }}
+    steps: &molecule-steps
+      - &checkout
+        name: Check out caller repository
+        uses: &checkout-action actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - &python
+        name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - &dependencies
+        name: Install Molecule dependencies
+        run: >-
+          python -m pip install --disable-pip-version-check
+          -r requirements-test.txt -r requirements.txt
+
+      - &ansible
+        name: Set Ansible home and roles path
+        run: |
+          ansible_home="$HOME/.ansible"
+          mkdir -p "$ansible_home/collections" "$ansible_home/roles"
+          {
+            echo "ANSIBLE_HOME=$ansible_home"
+            echo "ANSIBLE_ROLES_PATH=$GITHUB_WORKSPACE/roles"
+            echo "ANSIBLE_COLLECTIONS_PATH=$ansible_home/collections"
+          } >> "$GITHUB_ENV"
+
+      - &galaxy
+        name: Cache Ansible Galaxy collections
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.ansible/collections
+          key: ansible-galaxy-v2-${{ runner.os }}-${{ hashFiles('requirements.yml') }}
+
+      - &collections
+        name: Install Ansible Galaxy collections
+        uses: JacobPEvans/.github/.github/actions/ansible-collections@v1
+
+      - name: Restore the migrated live database
+        if: matrix.scenario == 'live'
+        uses: &restore actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: &database-path ${{ runner.temp }}/nautobot-live-db
+          key: &database-key >-
+            nautobot-live-v2-${{ hashFiles(
+            'molecule/live/molecule/default/create.yml',
+            'molecule/live/molecule/default/vars/live.yml',
+            'roles/server/defaults/main.yml',
+            'roles/server/templates/nautobot_config.py.j2') }}
+          fail-on-cache-miss: true
+
+      - name: Run Molecule
+        working-directory: molecule/${{ matrix.scenario }}
+        env:
+          PY_COLORS: "1"
+          ANSIBLE_FORCE_COLOR: "1"
+          NAUTOBOT_LIVE_DB_CACHE_DIR: *database-path
+        run: molecule test -s default
+
+  molecule:
+    name: Molecule (${{ matrix.scenario }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
     strategy:
@@ -44,98 +133,84 @@ jobs:
           - preflight
           - drift
           - url_guard
-        include:
-          - scenario: live
-            verification_group: reconcile_a
-            group_suffix: " / reconcile A"
-          - scenario: live
-            verification_group: reconcile_b
-            group_suffix: " / reconcile B"
-          - scenario: live
-            verification_group: reconcile_c
-            group_suffix: " / reconcile C"
+    steps: *molecule-steps
+
+  live-inputs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      skip: ${{ steps.scope.outputs.skip }}
+      cached: ${{ steps.database.outputs.cache-hit }}
     steps:
-      - name: Check out caller repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: *checkout-action
         with:
           persist-credentials: false
-
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
-        with:
-          python-version: "3.14"
-
-      - name: Install Molecule dependencies
-        run: >-
-          python -m pip install --disable-pip-version-check
-          -r requirements-test.txt -r requirements.txt
-
-      - name: Set Ansible home and roles path
-        run: |
-          ansible_home="$HOME/.ansible"
-          mkdir -p "$ansible_home/collections" "$ansible_home/roles"
-          {
-            echo "ANSIBLE_HOME=$ansible_home"
-            echo "ANSIBLE_ROLES_PATH=$GITHUB_WORKSPACE/roles"
-            echo "ANSIBLE_COLLECTIONS_PATH=$ansible_home/collections"
-          } >> "$GITHUB_ENV"
-
-      - name: Cache Ansible Galaxy collections
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ~/.ansible/collections
-          key: ansible-galaxy-v2-${{ runner.os }}-${{ hashFiles('requirements.yml') }}
-
-      - name: Install Ansible Galaxy collections
-        uses: JacobPEvans/.github/.github/actions/ansible-collections@v1
-
-      - name: Create the live database cache directory
-        if: matrix.scenario == 'live'
-        run: mkdir -p "$RUNNER_TEMP/nautobot-live-db"
-
-      - name: Resolve the live database cache key
-        if: matrix.scenario == 'live' && github.event_name != 'schedule'
-        id: live_db_cache
-        env:
-          LIVE_DB_CACHE_INPUTS: >-
-            ${{ hashFiles(
-            'molecule/live/molecule/default/vars/live.yml',
-            'roles/server/defaults/main.yml',
-            'roles/server/templates/nautobot_config.py.j2'
-            ) }}
-        run: |
-          echo "key=nautobot-live-${LIVE_DB_CACHE_INPUTS}" >> "$GITHUB_OUTPUT"
-
-      - name: Restore the live database cache
-        if: matrix.scenario == 'live' && github.event_name != 'schedule'
-        id: restore_live_db_cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/nautobot-live-db
-          key: ${{ steps.live_db_cache.outputs.key }}
-
-      - name: Run Molecule
-        working-directory: molecule/${{ matrix.scenario }}
-        env:
-          PY_COLORS: "1"
-          ANSIBLE_FORCE_COLOR: "1"
-          NAUTOBOT_LIVE_PREFIX: ${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.verification_group || 'all' }}
-          NAUTOBOT_LIVE_DB_CACHE_DIR: ${{ runner.temp }}/nautobot-live-db
-          NAUTOBOT_LIVE_DB_CACHE_ENABLED: ${{ github.event_name != 'schedule' }}
-          NAUTOBOT_LIVE_VERIFY_GROUP: ${{ matrix.verification_group || 'all' }}
-        run: molecule test -s default
-
-      - name: Save the live database cache
+          fetch-depth: 2
+      - name: Skip live only for changes outside its inputs
+        id: scope
         if: >-
-          matrix.scenario == 'live' && github.event_name != 'schedule'
-          && steps.restore_live_db_cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+          github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release') &&
+          !contains(github.event.pull_request.labels.*.name, 'autorelease: pending')
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          # Compare the checked-out merge to its base. Unknown paths and failed comparisons run live.
+          workflow=.github/workflows/ci-gate.yml
+          if git diff --quiet --no-renames "$BASE" -- . \
+            ':(exclude,glob)*.md' ':(exclude)docs/' ':(exclude)changelogs/' \
+            ':(exclude)'{LICENSE,.envrc,.gitignore,flake.nix,flake.lock,renovate.json,.pre-commit-config.yaml} \
+            ':(exclude)'{.ansible-lint,.yamllint,.markdownlint-cli2.yaml,.readme-validator.yaml} \
+            ':(exclude,glob)roles/*/README.md' ':(exclude)molecule/live/README.md' \
+            ':(exclude)roles/sync_out_homebox/' \
+            ':(exclude)molecule/'{server,drift,preflight,sync_in,sync_out,sync_out_homebox,url_guard}/ \
+            ':(exclude).github/workflows/release.yml' ":(exclude)$workflow" &&
+            before=$(git show "$BASE:$workflow" | yq -o=json '.') &&
+            after=$(yq -o=json '.' "$workflow") && [[ "$before" == "$after" ]]; then
+            echo 'skip=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Look up the migrated live database
+        if: steps.scope.outputs.skip != 'true'
+        id: database
+        uses: *restore
         with:
-          path: ${{ runner.temp }}/nautobot-live-db
-          key: ${{ steps.live_db_cache.outputs.key }}
+          path: *database-path
+          key: *database-key
+          lookup-only: true
+
+  live-database:
+    needs: live-inputs
+    if: needs.live-inputs.outputs.skip != 'true' && needs.live-inputs.outputs.cached != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - *python
+      - *dependencies
+      - *ansible
+      - *galaxy
+      - *collections
+      - name: Migrate the empty live database
+        id: migrate
+        working-directory: &scenario molecule/live/molecule/default
+        env: &migration-env
+          MOLECULE_EPHEMERAL_DIRECTORY: ${{ runner.temp }}
+          NAUTOBOT_LIVE_PREFIX: ${{ github.run_id }}-${{ github.run_attempt }}-migrate
+          NAUTOBOT_LIVE_DB_CACHE_DIR: *database-path
+        run: ansible-playbook -i localhost, -e '{"live_migrate_only":true}' create.yml
+      - name: Remove the migration containers
+        if: always() && steps.migrate.outcome != 'skipped'
+        working-directory: *scenario
+        env: *migration-env
+        run: ansible-playbook -i localhost, destroy.yml
+      - name: Save the migrated live database
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: *database-path
+          key: *database-key
 
   gate:
-    needs: [collection-ci, molecule]
+    needs: [collection-ci, molecule, live-inputs, live-database, live]
     # Always runs, even on cancellation, so a failed or cancelled job fails `gate / Merge Gate`.
     if: ${{ always() }}
     permissions:

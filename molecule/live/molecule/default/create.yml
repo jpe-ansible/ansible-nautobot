@@ -3,6 +3,8 @@
   hosts: localhost
   connection: local
   gather_facts: false
+  vars:
+    live_migrate_only: false
   tasks:
     - name: Load live scenario variables
       ansible.builtin.include_vars:
@@ -67,6 +69,7 @@
           image: "{{ live_openbao_image }}"
       loop_control:
         label: "{{ item.name }}"
+      when: not live_migrate_only or item.image in [live_postgres_image, live_redis_image, live_nautobot_image]
       register: live_image_pulls
       retries: 1
       delay: 5
@@ -95,12 +98,6 @@
           retries: 30
       no_log: true
 
-    - name: Inspect the migrated Nautobot database cache
-      ansible.builtin.stat:
-        path: "{{ live_database_dump_path }}"
-      register: live_database_dump
-      when: live_database_cache_enabled
-
     - name: Restore the migrated Nautobot database cache
       ansible.builtin.command:
         argv:
@@ -116,39 +113,7 @@
           - --dbname=nautobot
           - /nautobot-database-cache/migrated.dump
       changed_when: true
-      when:
-        - live_database_cache_enabled
-        - live_database_dump.stat.exists
-      no_log: true
-
-    - name: Read the cached scenario API token
-      ansible.builtin.command:
-        argv:
-          - docker
-          - exec
-          - --user
-          - root
-          - "{{ live_postgres_name }}"
-          - psql
-          - --no-psqlrc
-          - --tuples-only
-          - --no-align
-          - --username=nautobot
-          - --dbname=nautobot
-          - --command=SELECT key FROM users_token LIMIT 1
-      register: live_cached_test_token
-      changed_when: false
-      when:
-        - live_database_cache_enabled
-        - live_database_dump.stat.exists
-      no_log: true
-
-    - name: Reuse the cached scenario API token
-      ansible.builtin.set_fact:
-        live_test_token: "{{ live_cached_test_token.stdout | trim }}"
-      when:
-        - live_database_cache_enabled
-        - live_database_dump.stat.exists
+      when: live_database_cache_enabled
       no_log: true
 
     - name: Start Redis
@@ -168,6 +133,7 @@
           retries: 30
 
     - name: Start the disposable OpenBao secret store
+      when: not live_migrate_only
       community.docker.docker_container:
         name: "{{ live_openbao_name }}"
         image: "{{ live_openbao_image }}"
@@ -184,10 +150,14 @@
           BAO_DEV_LISTEN_ADDRESS: 0.0.0.0:8200
       no_log: true
 
-    - name: Start Nautobot
+    - name: Run migrations for the cache or start Nautobot
       community.docker.docker_container:
         name: "{{ live_nautobot_name }}"
         image: "{{ live_nautobot_image }}"
+        # The image's entrypoint checks the schema first, which fails on an empty database.
+        entrypoint: "{{ ['nautobot-server'] if live_migrate_only else omit }}"
+        command: "{{ ['migrate', '--noinput'] if live_migrate_only else omit }}"
+        detach: "{{ not live_migrate_only }}"
         state: started
         networks:
           - name: "{{ live_network_name }}"
@@ -211,4 +181,14 @@
           NAUTOBOT_SUPERUSER_EMAIL: test-admin@example.invalid
           NAUTOBOT_SUPERUSER_NAME: test-admin
           NAUTOBOT_SUPERUSER_PASSWORD: "{{ live_superuser_password }}"
+      no_log: true
+
+    - name: Cache the migrated database before creating any scenario accounts
+      ansible.builtin.shell:
+        cmd: >-
+          umask 077 && docker exec {{ live_postgres_name | quote }}
+          pg_dump --format=custom --no-owner --username=nautobot --dbname=nautobot
+          > {{ live_database_dump_path | quote }}
+      changed_when: true
+      when: live_migrate_only
       no_log: true

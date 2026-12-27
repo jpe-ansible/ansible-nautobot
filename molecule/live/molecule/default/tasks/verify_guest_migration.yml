@@ -142,5 +142,6 @@
       ansible.builtin.copy:
         src: "{{ playbook_dir }}/fixtures/proxmox/api/"
         dest: "{{ live_state_dir }}/proxmox/"
-        mode: "0644"
+        remote_src: true
+        mode: preserve
         directory_mode: "0755"
