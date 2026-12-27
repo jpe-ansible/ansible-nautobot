@@ -36,6 +36,9 @@
     return_content: true
     status_code: 200
   register: live_export_contract_schema
+  retries: 5
+  delay: 5
+  until: live_export_contract_schema is succeeded
   changed_when: false
 
 - name: Validate the live export document against the shared contract schema
