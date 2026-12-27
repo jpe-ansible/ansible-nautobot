@@ -87,11 +87,7 @@ jobs:
           key: ansible-galaxy-v2-${{ runner.os }}-${{ hashFiles('requirements.yml') }}
 
       - name: Install Ansible Galaxy collections
-        uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60 # v4.0.0
-        with:
-          max_attempts: 3
-          timeout_minutes: 10
-          command: ansible-galaxy collection install -r requirements.yml
+        uses: JacobPEvans/.github/.github/actions/ansible-collections@v1
 
       - name: Create the live database cache directory
         if: matrix.scenario == 'live'
