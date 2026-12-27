@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.2](https://github.com/jpe-ansible/ansible-nautobot/compare/v0.10.1...v0.10.2) (2026-12-27)
+
+
+### Performance
+
+* **molecule:** split live verification groups ([#124](https://github.com/jpe-ansible/ansible-nautobot/issues/124)) ([413c28a](https://github.com/jpe-ansible/ansible-nautobot/commit/413c28a6f7bb0962817c861da38ac29d251e432f))
+
 ## [0.10.1](https://github.com/jpe-ansible/ansible-nautobot/compare/v0.10.0...v0.10.1) (2026-12-26)
 
 
