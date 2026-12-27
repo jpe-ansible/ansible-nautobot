@@ -13,7 +13,7 @@
         (lookup(
           'ansible.builtin.file',
           playbook_dir ~ '/../../../../.github/workflows/ci-gate.yml'
-        ) | from_yaml).jobs.molecule.strategy.matrix.include
+        ) | from_yaml).jobs.live.strategy.matrix.include
         | selectattr('scenario', 'equalto', 'live')
         | map(attribute='verification_group')
         | list
