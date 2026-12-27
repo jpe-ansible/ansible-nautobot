@@ -99,6 +99,3 @@
         src: "{{ playbook_dir }}/fixtures/proxmox/api/api2/json/nodes/node-a/qemu/101/config.json"
         dest: "{{ live_state_dir }}/proxmox/api2/json/nodes/node-a/qemu/101/config.json"
         mode: "0644"
-
-    - name: Synchronize the restored guest network so later checks start from the fixture state
-      ansible.builtin.include_tasks: run_adopted_interface_sync.yml
