@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.3](https://github.com/jpe-ansible/ansible-nautobot/compare/v0.10.2...v0.10.3) (2026-12-27)
+
+
+### Performance
+
+* **ci:** run the live reconciliation on two stacks with one shared database ([#127](https://github.com/jpe-ansible/ansible-nautobot/issues/127)) ([da64ed7](https://github.com/jpe-ansible/ansible-nautobot/commit/da64ed7e6239634b2e9696d34ffe187c01ae3284))
+
 ## [0.10.2](https://github.com/jpe-ansible/ansible-nautobot/compare/v0.10.1...v0.10.2) (2026-12-27)
 
 
