@@ -31,7 +31,7 @@ jobs:
     name: Molecule (live${{ matrix.group_suffix }})
     needs: [live-inputs, live-database]
     if: >-
-      !cancelled() && needs.live-inputs.result == 'success' &&
+      !cancelled() && needs.live-inputs.result == 'success' && needs.live-inputs.outputs.skip != 'true' &&
       (needs.live-inputs.outputs.cached == 'true' || needs.live-database.result == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -55,7 +55,7 @@ jobs:
     steps: &molecule-steps
       - &checkout
         name: Check out caller repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: &checkout-action actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
@@ -139,10 +139,36 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
+      skip: ${{ steps.scope.outputs.skip }}
       cached: ${{ steps.database.outputs.cache-hit }}
     steps:
-      - *checkout
+      - uses: *checkout-action
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Skip live only for changes outside its inputs
+        id: scope
+        if: >-
+          github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release') &&
+          !contains(github.event.pull_request.labels.*.name, 'autorelease: pending')
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          # Compare the checked-out merge to its base. Unknown paths and failed comparisons run live.
+          workflow=.github/workflows/ci-gate.yml
+          if git diff --quiet --no-renames "$BASE" -- . \
+            ':(exclude,glob)*.md' ':(exclude)docs/' ':(exclude)changelogs/' \
+            ':(exclude,glob)roles/*/README.md' ':(exclude)molecule/live/README.md' \
+            ':(exclude)roles/sync_out_homebox/' \
+            ':(exclude)molecule/'{server,drift,preflight,sync_in,sync_out,sync_out_homebox,url_guard}/ \
+            ':(exclude).github/workflows/release.yml' ":(exclude)$workflow" &&
+            before=$(git show "$BASE:$workflow" | yq -o=json '.') &&
+            after=$(yq -o=json '.' "$workflow") && [[ "$before" == "$after" ]]; then
+            echo 'skip=true' >> "$GITHUB_OUTPUT"
+          fi
       - name: Look up the migrated live database
+        if: steps.scope.outputs.skip != 'true'
         id: database
         uses: *restore
         with:
@@ -152,7 +178,7 @@ jobs:
 
   live-database:
     needs: live-inputs
-    if: needs.live-inputs.outputs.cached != 'true'
+    if: needs.live-inputs.outputs.skip != 'true' && needs.live-inputs.outputs.cached != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
