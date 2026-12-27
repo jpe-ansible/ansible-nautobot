@@ -46,9 +46,6 @@ jobs:
           - url_guard
         include:
           - scenario: live
-            verification_group: seed
-            group_suffix: " / seed"
-          - scenario: live
             verification_group: reconcile_a
             group_suffix: " / reconcile A"
           - scenario: live

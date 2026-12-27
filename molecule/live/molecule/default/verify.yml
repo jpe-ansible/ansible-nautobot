@@ -3,8 +3,30 @@
   hosts: localhost
   connection: local
   gather_facts: false
+  vars:
+    live_verification_task_definitions: >-
+      {{ (lookup('ansible.builtin.file', playbook_dir ~ '/verify.yml') | from_yaml)[0].tasks }}
+    live_verification_tasks: >-
+      {{ live_verification_task_definitions | selectattr('name', 'match', '^(Verify|Assert|Reconcile|Fetch) ') | list }}
+    live_verification_groups: >-
+      {{
+        (lookup(
+          'ansible.builtin.file',
+          playbook_dir ~ '/../../../../.github/workflows/ci-gate.yml'
+        ) | from_yaml).jobs.molecule.strategy.matrix.include
+        | selectattr('scenario', 'equalto', 'live')
+        | map(attribute='verification_group')
+        | list
+      }}
   tasks:
-    - name: Require live verification tasks to belong to a CI group
+    - name: Require 19 live verification tasks across three CI groups
+      ansible.builtin.assert:
+        that:
+          - live_verification_tasks | length == 19
+          - live_verification_tasks | map(attribute='name') | list | unique | length == 19
+          - live_verification_groups | sort == ['reconcile_a', 'reconcile_b', 'reconcile_c']
+        fail_msg: "Live verification checks must be 19 unique tasks in groups A, B and C."
+    - name: Require each live verification task to belong to one CI group
       ansible.builtin.assert:
         that:
           - >-
@@ -13,33 +35,10 @@
             and (item.when | default('')).endswith("']")
             and ((item.when | default('')).split("'") | length) == 5
             and (item.when | default('')).split("'")[3] in live_verification_groups
-        fail_msg: "{{ item.name }} must belong to a live CI verification group."
+        fail_msg: "{{ item.name }} must belong to exactly one of the three live CI verification groups."
       loop: "{{ live_verification_tasks }}"
       loop_control:
         label: "{{ item.name }}"
-      vars:
-        live_verify_task_definitions: >-
-          {{
-            (lookup('ansible.builtin.file', playbook_dir ~ '/verify.yml') | from_yaml)[0].tasks
-          }}
-        live_verification_tasks: >-
-          {{
-            (live_verify_task_definitions
-             | selectattr('name', 'match', '^(Verify|Assert|Reconcile|Fetch) ')
-             | list)
-            +
-            (live_verify_task_definitions | selectattr('include_role', 'defined') | list)
-          }}
-        live_verification_groups: >-
-          {{
-            (lookup(
-              'ansible.builtin.file',
-              playbook_dir ~ '/../../../../.github/workflows/ci-gate.yml'
-            ) | from_yaml).jobs.molecule.strategy.matrix.include
-            | selectattr('scenario', 'equalto', 'live')
-            | map(attribute='verification_group')
-            | list
-          }}
 
     - name: Load live scenario variables
       ansible.builtin.include_vars:
@@ -62,7 +61,7 @@
 
     - name: Verify SECRET_KEY persistence and OpenBao versioning
       ansible.builtin.include_tasks: tasks/verify_server_secret_key.yml
-      when: live_verify_group in ['all', 'seed']
+      when: live_verify_group in ['all', 'reconcile_b']
 
     - name: Load the REST-created adoption identity and references
       ansible.builtin.include_vars:
@@ -70,7 +69,7 @@
 
     - name: Verify service account permissions and token hygiene
       ansible.builtin.include_tasks: tasks/verify_service_accounts.yml
-      when: live_verify_group in ['all', 'seed']
+      when: live_verify_group in ['all', 'reconcile_c']
 
     - name: Verify Proxmox and curated objects were written
       ansible.builtin.include_tasks: tasks/verify_initial.yml
@@ -94,15 +93,15 @@
 
     - name: Verify curated Rack and Device placement
       ansible.builtin.include_tasks: tasks/verify_curated_dcim.yml
-      when: live_verify_group in ['all', 'seed']
+      when: live_verify_group in ['all', 'reconcile_c']
 
     - name: Verify the curated circuit provider, type and status
       ansible.builtin.include_tasks: tasks/verify_curated_circuits.yml
-      when: live_verify_group in ['all', 'seed']
+      when: live_verify_group in ['all', 'reconcile_c']
 
     - name: Verify VirtualMachine adoption and rejection cases
       ansible.builtin.include_tasks: tasks/verify_adoption.yml
-      when: live_verify_group in ['all', 'seed']
+      when: live_verify_group in ['all', 'reconcile_b']
 
     - name: Verify an owned VirtualMachine migrates between nodes
       ansible.builtin.include_tasks: tasks/verify_guest_migration.yml
@@ -110,7 +109,7 @@
 
     - name: Verify missing curated Circuit Type rejection
       ansible.builtin.include_tasks: tasks/verify_curated_missing_type.yml
-      when: live_verify_group in ['all', 'reconcile_a']
+      when: live_verify_group in ['all', 'reconcile_c']
 
     - name: Verify foreign address ownership and interface association
       ansible.builtin.include_tasks: tasks/verify_foreign_address.yml
