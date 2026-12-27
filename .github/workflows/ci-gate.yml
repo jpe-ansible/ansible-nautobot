@@ -159,6 +159,8 @@ jobs:
           workflow=.github/workflows/ci-gate.yml
           if git diff --quiet --no-renames "$BASE" -- . \
             ':(exclude,glob)*.md' ':(exclude)docs/' ':(exclude)changelogs/' \
+            ':(exclude)'{LICENSE,.envrc,.gitignore,flake.nix,flake.lock,renovate.json,.pre-commit-config.yaml} \
+            ':(exclude)'{.ansible-lint,.yamllint,.markdownlint-cli2.yaml,.readme-validator.yaml} \
             ':(exclude,glob)roles/*/README.md' ':(exclude)molecule/live/README.md' \
             ':(exclude)roles/sync_out_homebox/' \
             ':(exclude)molecule/'{server,drift,preflight,sync_in,sync_out,sync_out_homebox,url_guard}/ \
