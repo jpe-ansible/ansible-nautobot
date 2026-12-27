@@ -61,7 +61,7 @@
 
     - name: Verify SECRET_KEY persistence and OpenBao versioning
       ansible.builtin.include_tasks: tasks/verify_server_secret_key.yml
-      when: live_verify_group in ['all', 'reconcile_b']
+      when: live_verify_group in ['all', 'reconcile_c']
 
     - name: Load the REST-created adoption identity and references
       ansible.builtin.include_vars:
