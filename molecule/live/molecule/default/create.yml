@@ -154,7 +154,9 @@
       community.docker.docker_container:
         name: "{{ live_nautobot_name }}"
         image: "{{ live_nautobot_image }}"
-        command: "{{ ['nautobot-server', 'migrate', '--noinput'] if live_migrate_only else omit }}"
+        # The image's entrypoint checks the schema first, which fails on an empty database.
+        entrypoint: "{{ ['nautobot-server'] if live_migrate_only else omit }}"
+        command: "{{ ['migrate', '--noinput'] if live_migrate_only else omit }}"
         detach: "{{ not live_migrate_only }}"
         state: started
         networks:
@@ -165,13 +167,13 @@
           - 127.0.0.1::8080
         env:
           NAUTOBOT_ALLOWED_HOSTS: 127.0.0.1 localhost
-          NAUTOBOT_CREATE_SUPERUSER: "{{ 'false' if live_migrate_only else 'true' }}"
+          NAUTOBOT_CREATE_SUPERUSER: "true"
           NAUTOBOT_DB_HOST: "{{ live_postgres_name }}"
           NAUTOBOT_DB_NAME: nautobot
           NAUTOBOT_DB_PASSWORD: "{{ live_database_password }}"
           NAUTOBOT_DB_PORT: "5432"
           NAUTOBOT_DB_USER: nautobot
-          NAUTOBOT_DOCKER_SKIP_INIT: "{{ 'true' if live_migrate_only else 'false' }}"
+          NAUTOBOT_DOCKER_SKIP_INIT: "false"
           NAUTOBOT_REDIS_HOST: "{{ live_redis_name }}"
           NAUTOBOT_REDIS_PORT: "6379"
           NAUTOBOT_SECRET_KEY: "{{ live_nautobot_secret_key }}"
