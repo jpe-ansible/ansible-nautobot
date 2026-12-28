@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.4](https://github.com/jpe-ansible/ansible-nautobot/compare/v0.10.3...v0.10.4) (2026-12-28)
+
+
+### Bug Fixes
+
+* **renovate:** track every version pin ([#129](https://github.com/jpe-ansible/ansible-nautobot/issues/129)) ([e33c420](https://github.com/jpe-ansible/ansible-nautobot/commit/e33c4202671313c7a1dfb4388374d9ceee70a690))
+
 ## [0.10.3](https://github.com/jpe-ansible/ansible-nautobot/compare/v0.10.2...v0.10.3) (2026-12-27)
 
 
