@@ -13,7 +13,8 @@
       loop: [vlans, prefixes, ip_addresses, devices, racks, interfaces]
       vars:
         saved_export_query: >-
-          {{ (lookup('ansible.builtin.file', playbook_dir ~ '/../../../../global_settings.yml')
+          {{ (lookup('ansible.builtin.file',
+                     playbook_dir ~ '/../../../live/molecule/default/fixtures/nautobot-export.yml')
               | from_yaml).graph_ql_query
              | selectattr('name', 'equalto', 'nautobot-export') | map(attribute='query') | first }}
       delegate_to: localhost

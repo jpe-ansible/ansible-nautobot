@@ -1,0 +1,63 @@
+---
+graph_ql_query:
+  - name: nautobot-export
+    query: |
+      query {
+        vlans {
+          last_updated
+          vid
+          name
+          vlan_group {
+            name
+          }
+        }
+        prefixes {
+          last_updated
+          prefix
+          vlan {
+            vid
+          }
+          role {
+            name
+          }
+        }
+        ip_addresses {
+          last_updated
+          address
+          dns_name
+        }
+        devices {
+          last_updated
+          name
+          role {
+            name
+          }
+          rack {
+            name
+          }
+          interfaces {
+            name
+            mgmt_only
+            mac_address
+            ip_addresses {
+              address
+            }
+          }
+        }
+        racks {
+          last_updated
+          name
+          location {
+            name
+          }
+        }
+        interfaces {
+          last_updated
+          name
+          device {
+            name
+          }
+          mac_address
+          mgmt_only
+        }
+      }

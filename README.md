@@ -50,9 +50,9 @@ reads from a secrets store at run time; no role has a default for a token.
 
 ## Bootstrap data
 
-`global_settings.yml` and `develop.yml` at the repository root declare the shared Nautobot taxonomy and the saved
-GraphQL query. The SSoT Bootstrap integration loads them from a Git repository record that the `sync_in` role
-manages. See [docs/bootstrap.md](docs/bootstrap.md).
+`global_settings.yml` and `develop.yml` at the repository root declare the shared Nautobot taxonomy. The SSoT
+Bootstrap integration loads them from a Git repository record that the `sync_in` role manages. See
+[docs/bootstrap.md](docs/bootstrap.md).
 
 ## Development
 

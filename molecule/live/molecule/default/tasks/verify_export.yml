@@ -1,8 +1,8 @@
 ---
-- name: Load the shared Bootstrap GraphQL query definition
+- name: Load the outbound export GraphQL query fixture
   ansible.builtin.include_vars:
-    file: "{{ playbook_dir }}/../../../../global_settings.yml"
-    name: live_export_global_settings
+    file: "{{ playbook_dir }}/fixtures/nautobot-export.yml"
+    name: live_export_query_fixture
 
 - name: Fetch the saved Bootstrap query through sync_out
   ansible.builtin.include_role:
@@ -13,7 +13,7 @@
     sync_out_nautobot_url: "{{ live_nautobot_url }}"
     sync_out_read_token: "{{ live_service_account_values.pipeline.token }}"
     sync_out_query_name: >-
-      {{ live_export_global_settings.graph_ql_query
+      {{ live_export_query_fixture.graph_ql_query
          | selectattr('name', 'equalto', 'nautobot-export') | map(attribute='name') | first }}
   no_log: true
 
@@ -26,7 +26,7 @@
     sync_out_nautobot_url: "{{ live_nautobot_url }}"
     sync_out_read_token: "{{ live_service_account_values.pipeline.token }}"
     sync_out_query_name: >-
-      {{ live_export_global_settings.graph_ql_query
+      {{ live_export_query_fixture.graph_ql_query
          | selectattr('name', 'equalto', 'nautobot-export') | map(attribute='name') | first }}
   no_log: true
 

@@ -22,8 +22,9 @@ and fails plan-only mode when all commissioned nodes lack reservations.
 The pre-flight role reads the live inventory and accepts desired guest memory and disk pools derived from those records. It
 also rejects desired RAM above a node's physical capacity, a changed disk pool, and a disk interface absent from the live
 guest.
-The outbound-sync role runs the saved GraphQL query from the shared Bootstrap data and validates its document against the
-same export contract used by its fixture scenario. It checks that live guest addresses appear in the document.
+The outbound-sync role runs the saved GraphQL query from `molecule/default/fixtures/nautobot-export.yml` and validates its
+document against the same export contract used by its fixture scenario. It checks that live guest addresses appear in the
+document.
 The drift role sends one informational event for matching live guests and one critical event for a source guest absent
 from Nautobot. The local HTTPS mock records each request body and echoes the observed authorization header for an in-memory
 assertion.

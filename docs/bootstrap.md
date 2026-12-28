@@ -1,7 +1,7 @@
 # SSoT Bootstrap data
 
-`global_settings.yml` and `develop.yml` at the repository root declare the shared Nautobot taxonomy and the outbound
-saved GraphQL query. The SSoT Bootstrap integration reads them from a Git repository datasource.
+`global_settings.yml` and `develop.yml` at the repository root declare the shared Nautobot taxonomy. The SSoT Bootstrap
+integration reads them from a Git repository datasource.
 
 ## Usage
 
@@ -39,10 +39,8 @@ Modules, and Inventory Items are not declared here. The `sync_in` role writes th
 live Proxmox API and from the caller's site data. Roles, Statuses and Tags are created by those flows on demand, so
 this data declares none of them and the `role` model stays out of `bootstrap_models_to_sync`.
 
-The integration deletes locally defined GraphQL queries that its data does not list. Define every saved query in
-`global_settings.yml`.
+This data declares no saved GraphQL query. The integration deletes locally defined GraphQL queries that its data does
+not list, so define a saved query in `global_settings.yml`, including the one a `sync_out` caller names.
 The Bootstrap plan does not list deletions performed by the integration.
 
-The saved query follows the export field map, and its root and nested properties validate against the deployed GraphQL
-schema. The query omits Virtual Machines and IP address `type`, which the strict export contract does not allow.
 No Scheduled Job is included; the caller's scheduler runs the collection flows.

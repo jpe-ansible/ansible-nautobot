@@ -222,7 +222,7 @@
         state: present
       no_log: true
 
-    - name: Create the Bootstrap-defined export GraphQL query
+    - name: Create the export GraphQL query from its fixture
       ansible.builtin.uri:
         url: "{{ live_nautobot_url }}/api/extras/graphql-queries/"
         method: POST
@@ -231,7 +231,8 @@
           Content-Type: application/json
         body_format: json
         body: >-
-          {{ live_global_settings.graph_ql_query
+          {{ (lookup('ansible.builtin.file',
+                     playbook_dir ~ '/fixtures/nautobot-export.yml') | from_yaml).graph_ql_query
              | selectattr('name', 'equalto', 'nautobot-export') | first }}
         status_code: 201
         return_content: true
