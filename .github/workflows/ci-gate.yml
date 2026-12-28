@@ -223,3 +223,5 @@ jobs:
       renovate_annotations: true
       profile: docs
       caller_jobs: ${{ toJSON(needs) }}
+      # Both are skipped only when live-inputs succeeded and found nothing to do; a failed job stays red by itself.
+      caller_allowed_skips: live-database,live
