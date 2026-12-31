@@ -76,7 +76,7 @@ git_repository:
     url: https://github.com/jpe-ansible/ansible-smarthome.git
     # The server runs this code, so it is pinned to the commit of a release.
     # renovate: datasource=github-tags depName=jpe-ansible/ansible-smarthome
-    branch: ce278ab15b1cf539e2a8358c70460baf64024612  # v0.8.3
+    branch: ce203b55fec1cba0572116cd1290d18f9852f646  # v0.9.0
     provided_data_type:
       - jobs
 
