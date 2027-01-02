@@ -119,13 +119,18 @@ server_pipeline_token_key: pipeline_ro_token
 server_pipeline_url_key: pipeline_url
 server_pipeline_object_types:
   - dcim.device
+  - dcim.devicetype
   - dcim.interface
+  - dcim.inventoryitem
   - dcim.location
+  - dcim.manufacturer
   - dcim.module
+  - dcim.modulebay
   - dcim.moduletype
   - dcim.rack
   - extras.graphqlquery
   - extras.role
+  - extras.status
   - extras.tag
   - ipam.ipaddress
   - ipam.prefix

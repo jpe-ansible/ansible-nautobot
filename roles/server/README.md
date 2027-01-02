@@ -116,7 +116,7 @@ Each account has a username, an OpenBao path, a token field and a URL field, all
 | --- | --- | --- | --- | --- |
 | `inventory` | `server_inventory_object_types` | `view` | None | VirtualMachines are invisible; a Device POST is denied. |
 | `mcp` | `server_mcp_object_types` | `view` | None | A Device POST is denied; token sweep removes an extra token. |
-| `pipeline` | `server_pipeline_object_types` | `view` | None | Pre-flight, export and drift run; saved-query `run` is denied. |
+| `pipeline` | `server_pipeline_object_types` | `view` | None | Pre-flight, export, drift run and the Homebox feed; saved-query `run` is denied. |
 | `write` | `server_write_object_types` | `view`, `add`, `change` | None | Inbound sync and flow-owned VirtualMachine create/delete succeed. |
 | `write` | `server_write_delete_types` | `delete` | None | Sync prune succeeds; Location and Prefix DELETE are denied. |
 | `write` | `server_write_reference_types` | `view`, `add`, `change` | None | Inbound sync creates and reads shared references. |
