@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.5](https://github.com/jpe-ansible/ansible-nautobot/compare/v0.10.4...v0.10.5) (2027-01-02)
+
+
+### Bug Fixes
+
+* **server:** add the types of the Homebox feed to the pipeline list ([#140](https://github.com/jpe-ansible/ansible-nautobot/issues/140)) ([3bab13b](https://github.com/jpe-ansible/ansible-nautobot/commit/3bab13bd8e90d68e4b2f96714646f6fea241093b))
+* **server:** let the pipeline account view what the Homebox feed reads ([3bab13b](https://github.com/jpe-ansible/ansible-nautobot/commit/3bab13bd8e90d68e4b2f96714646f6fea241093b))
+
 ## [0.10.4](https://github.com/jpe-ansible/ansible-nautobot/compare/v0.10.3...v0.10.4) (2026-12-28)
 
 
