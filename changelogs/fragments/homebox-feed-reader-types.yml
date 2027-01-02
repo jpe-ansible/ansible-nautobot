@@ -1,0 +1,5 @@
+---
+bugfixes:
+  - >-
+    server - the pipeline account can view the statuses, manufacturers, device types, module bays and inventory items
+    that ``sync_out_homebox`` reads.
